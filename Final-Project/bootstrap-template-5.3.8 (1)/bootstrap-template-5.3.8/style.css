@@ -295,3 +295,35 @@ body.bg-dark-custom {
 }
 .pick-item:hover { border-color: var(--rq-accent); color: #fff; }
 .pick-item:focus-visible { outline: 3px solid var(--rq-gold); outline-offset: 2px; }
+
+
+/* ---------- 16. Set logging and personal records ---------- */
+.pr-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.8rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.07);
+}
+.pr-strip strong { color: var(--rq-gold); }
+.log-set-row {
+  display: grid;
+  grid-template-columns: 0.7fr 1.2fr 1fr 1.15fr;
+  align-items: end;
+  gap: 0.55rem;
+  padding: 0.7rem;
+  border: 1px solid var(--rq-border);
+  border-radius: 10px;
+  background: var(--rq-bg-card);
+}
+.log-set-number { align-self: center; white-space: nowrap; }
+.log-set-row label { margin: 0; color: var(--rq-text-muted); }
+.log-set-row .form-control,
+.log-set-row .form-select { min-width: 0; margin-top: 0.25rem; }
+@media (max-width: 420px) {
+  .log-set-row { grid-template-columns: 1fr 1fr; }
+  .log-set-number { grid-column: 1 / -1; }
+}

@@ -7,7 +7,7 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
 (() => {
   'use strict';
 
-  const GOAL = 3;                 // clean sessions needed for an upgrade
+  const GOAL = 3;                 // three performance pips toward a weight upgrade
   const KEY = 'repquest-v1';      // localStorage key
   const $ = (selector) => document.querySelector(selector);
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -20,10 +20,11 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
 
   // ---------- Data ----------
   // past = earlier weights, oldest first. They become the lift's progress graph.
-  const ex = (name, muscle, weight, step, unit, sessions, tier, goal, past = []) => {
+  const ex = (name, muscle, weight, step, unit, sessions, tier, goal, past = [], firstSetReps = 0) => {
     const all = [...past, weight];
     const hist = all.map((w, i) => ({ d: daysAgo((all.length - 1 - i) * 7), w }));
-    return { id: uid(), name, muscle, weight, step, unit, sessions, tier, goal, hist };
+    return { id: uid(), name, muscle, weight, step, unit, sessions, tier, goal, hist,
+      mode: 'standard', setCount: 3, sets: [], bestFirstSetReps: firstSetReps, prs: { weight: 0, reps: 0, estimated1RM: 0, volume: 0 }, logs: [] };
   };
 
   function seed() {
@@ -32,14 +33,14 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
       streak: { count: 4, last: new Date(Date.now() - 864e5).toLocaleDateString('en-CA') },
       days: [
         { id: 'push', name: 'Push Day', exercises: [
-          ex('Barbell Bench Press', 'Chest', 115, 5, 'lbs', 3, 4, '3 sets of 8-10 reps with clean form', [95, 100, 105, 110]),
+          ex('Barbell Bench Press', 'Chest', 115, 5, 'lbs', 3, 4, '3 sets of 8-10 reps with clean form', [95, 100, 105, 110], 12),
           ex('Seated Dumbbell Press', 'Shoulders', 35, 5, 'lbs', 2, 3, '3 sets of 10 reps without failure', [25, 30]),
           ex('Cable Tricep Pushdown', 'Triceps', 45, 5, 'lbs', 1, 2, '3 sets of 12 reps with full extension', [35, 40])] },
         { id: 'pull', name: 'Pull Day', exercises: [
           ex('Lat Pulldown', 'Back', 100, 10, 'lbs', 2, 5, '3 sets of 10 reps, controlled tempo', [70, 80, 90]),
           ex('Dumbbell Hammer Curls', 'Biceps', 25, 5, 'lbs', 1, 3, '3 sets of 12 reps per arm', [15, 20])] },
         { id: 'legs', name: 'Leg Day', exercises: [
-          ex('Barbell Back Squat', 'Quads', 155, 10, 'lbs', 3, 6, '3 sets of 8 reps below parallel', [115, 125, 135, 145])] },
+          ex('Barbell Back Squat', 'Quads', 155, 10, 'lbs', 3, 6, '3 sets of 8 reps below parallel', [115, 125, 135, 145], 12)] },
         { id: 'cardio', name: 'Abs & Cardio', exercises: [
           ex('Incline Treadmill Walk', '12% incline', 20, 5, 'min', 2, 1, 'Hold 3.0 mph for 3 sessions', [10, 15])] }
       ]
@@ -65,6 +66,11 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
     s.ach = s.ach || {};
     s.days.forEach((d) => d.exercises.forEach((e) => {
       if (!Array.isArray(e.hist) || !e.hist.length) e.hist = [{ d: today(), w: e.weight }];
+      e.mode = e.mode || 'standard';
+      e.setCount = Math.min(10, Math.max(1, Number(e.setCount) || 3));
+      e.prs = e.prs || { weight: 0, reps: 0, estimated1RM: 0, volume: 0 };
+      e.logs = Array.isArray(e.logs) ? e.logs : [];
+      e.bestFirstSetReps = Math.max(0, Number(e.bestFirstSetReps) || 0);
     }));
     return s;
   }
@@ -74,20 +80,25 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: app still works this visit */ } };
 
   const activeDay = () => state.days.find((d) => d.id === state.active) || state.days[0];
-  const isReady = (e) => e.sessions >= GOAL;
+  const pipCount = (e) => e.bestFirstSetReps >= 12 ? 3 : e.bestFirstSetReps >= 10 ? 2 : e.bestFirstSetReps >= 8 ? 1 : 0;
+  const isReady = (e) => pipCount(e) >= GOAL;
   let ctx = null; // the exercise a modal is working on
 
   // ---------- Rendering ----------
   // Step chart of every weight this lift has had (inline SVG, no chart library)
   function graphHtml(e) {
-    const h = e.hist;
-    if (h.length < 2) return '<p class="small text-secondary-custom mb-3">Claim your first upgrade to start this lift\'s graph.</p>';
+    const workoutPoints = (e.logs || []).map((log) => ({
+      d: log.date,
+      w: Math.max(...(log.sets || []).map((set) => Number(set.weight) || 0))
+    })).filter((point) => point.w > 0);
+    const h = workoutPoints.length >= 2 ? workoutPoints : e.hist;
+    if (h.length < 2) return '<p class="small text-secondary-custom mb-3">Log a few workouts to build your strength history.</p>';
     const ws = h.map((p) => p.w), lo = Math.min(...ws), span = (Math.max(...ws) - lo) || 1;
     const pts = h.map((p, i) => [4 + (i / (h.length - 1)) * 232, 42 - ((p.w - lo) / span) * 34]);
     let line = `M${pts[0][0]} ${pts[0][1]}`;
     for (let i = 1; i < pts.length; i++) line += ` H${pts[i][0]} V${pts[i][1]}`;
     const last = pts[pts.length - 1];
-    const text = `${ws[0]} to ${ws[ws.length - 1]} ${e.unit} over ${h.length - 1} step${h.length > 2 ? 's' : ''}`;
+    const text = `${ws[0]} to ${ws[ws.length - 1]} ${e.unit} · ${h.length} logged points`;
     return `<figure class="graph mb-3">
       <svg viewBox="0 0 240 50" role="img" aria-label="${text}">
         <path class="graph-area" d="${line} V48 H${pts[0][0]} Z"/>
@@ -100,7 +111,14 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
   function cardHtml(e) {
     const ready = isReady(e);
     const next = round(e.weight + e.step);
-    const pips = Array.from({ length: GOAL }, (_, i) => `<span class="pip${i < e.sessions ? ' filled' : ''}"></span>`).join('');
+    const earnedPips = pipCount(e);
+    const pips = Array.from({ length: GOAL }, (_, i) => `<span class="pip${i < earnedPips ? ' filled' : ''}"></span>`).join('');
+    const masteryVisual = `<div class="pips" role="img" aria-label="${earnedPips} of ${GOAL} upgrade pips earned; best first set ${e.bestFirstSetReps || 0} reps">${pips}</div>`;
+    const modeLabel = ({ standard: 'Rep-based', top: 'Top set + back-off', custom: 'Custom sets' })[e.mode || 'standard'];
+    const pr = e.prs || {};
+    const prLine = pr.weight || pr.reps
+      ? `<div class="pr-strip mb-3"><span class="small fw-semibold">🏆 Personal best</span><strong>${pr.weight || 0} ${esc(e.unit)} × ${pr.reps || 0} reps</strong><span class="small text-secondary-custom">Est. 1RM: ${pr.estimated1RM || 0} ${esc(e.unit)}</span></div>`
+      : `<div class="pr-strip mb-3"><span class="small fw-semibold">🏆 No PR yet</span><span class="small text-secondary-custom">Log a workout to start your records</span></div>`;
     return `<div class="col-md-6">
       <article class="card quest-card h-100${ready ? ' quest-card-ready' : ''}" data-id="${e.id}">
         <div class="card-body d-flex flex-column">
@@ -113,12 +131,14 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
           </div>
           <h3 class="h5 card-title fw-bold mb-2">${esc(e.name)}</h3>
           <p class="weight-display mb-2">Current: <strong>${e.weight} ${e.unit}</strong> <span class="${ready ? 'text-gold' : 'text-secondary-custom'}">→ Next: ${next} ${e.unit}</span></p>
+          <p class="small text-secondary-custom mb-1">Progression: ${esc(modeLabel)} · ${e.setCount || 3} working sets</p>
           <p class="small text-secondary-custom mb-3">Quest: ${esc(e.goal)}</p>
+          ${prLine}
           ${graphHtml(e)}
           <div class="mt-auto">
             <div class="d-flex justify-content-between align-items-center mb-3">
-              <span class="small fw-semibold">Mastery <span class="text-secondary-custom">${e.sessions} / ${GOAL}</span></span>
-              <div class="pips" role="img" aria-label="${e.sessions} of ${GOAL} sessions complete">${pips}</div>
+              <span class="small fw-semibold">Upgrade progress <span class="text-secondary-custom">${e.bestFirstSetReps || 0} / 12 first-set reps</span></span>
+              ${masteryVisual}
             </div>
             <button type="button" class="btn w-100 ${ready ? 'btn-gold fw-bold js-upgrade' : 'btn-accent fw-semibold js-log'}">${ready ? `Claim upgrade: move to ${next} ${e.unit}` : "Log today's quest"}</button>
           </div>
@@ -255,6 +275,10 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
     $('#exStep').value = e ? e.step : (preset.step || 5);
     $('#exUnit').value = e ? e.unit : (preset.unit || 'lbs');
     $('#exGoal').value = e ? e.goal : (preset.goal || DEFAULT_GOAL);
+    $('#exMode').value = e ? (e.mode || 'standard') : (preset.mode || 'standard');
+    $('#exSetCount').value = e ? (e.setCount || 3) : (preset.setCount || 3);
+    $('#exPrWeight').value = e && e.prs && e.prs.weight ? e.prs.weight : '';
+    $('#exPrReps').value = e && e.prs && e.prs.reps ? e.prs.reps : '';
     const del = $('#deleteEx');
     del.hidden = !e;
     del.textContent = 'Delete exercise';
@@ -267,12 +291,22 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
     const data = {
       name: $('#exName').value.trim(), muscle: $('#exMuscle').value.trim() || 'General',
       weight: round(parseFloat($('#exWeight').value)), step: round(parseFloat($('#exStep').value)),
-      unit: $('#exUnit').value, goal: $('#exGoal').value.trim()
+      unit: $('#exUnit').value, goal: $('#exGoal').value.trim(),
+      mode: $('#exMode').value, setCount: Math.min(10, Math.max(1, parseInt($('#exSetCount').value, 10) || 3))
     };
+    const manualPrWeight = Math.max(0, parseFloat($('#exPrWeight').value) || 0);
+    const manualPrReps = Math.max(0, parseInt($('#exPrReps').value, 10) || 0);
+    data.prs = { weight: manualPrWeight, reps: manualPrReps,
+      estimated1RM: manualPrWeight && manualPrReps ? round(manualPrWeight * (1 + manualPrReps / 30)) : 0,
+      volume: 0 };
     if (!data.name) return;
     const dayId = $('#exDay').value;
     if (ctx) {
       const changed = ctx.weight !== data.weight;
+      const oldPr = ctx.prs || {};
+      if (changed) ctx.bestFirstSetReps = 0;
+      if (!manualPrWeight && !manualPrReps) data.prs = oldPr;
+      else data.prs = { ...oldPr, ...data.prs, volume: oldPr.volume || 0 };
       Object.assign(ctx, data);
       if (changed) ctx.hist.push({ d: today(), w: ctx.weight });
       const from = state.days.find((d) => d.exercises.includes(ctx));
@@ -282,7 +316,7 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
       }
       toast('Exercise updated');
     } else {
-      state.days.find((d) => d.id === dayId).exercises.push({ id: uid(), sessions: 0, tier: 1, hist: [{ d: today(), w: data.weight }], ...data });
+      state.days.find((d) => d.id === dayId).exercises.push({ id: uid(), sessions: 0, tier: 1, hist: [{ d: today(), w: data.weight }], logs: [], ...data });
       toast(`${data.name} added`);
     }
     state.active = dayId;
@@ -315,27 +349,84 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
   });
 
   // ---------- Log and upgrade ----------
+  function renderLogSets(e) {
+    const count = Math.min(10, Math.max(1, Number(e.setCount) || 3));
+    const mode = e.mode || 'standard';
+    $('#logSets').innerHTML = Array.from({ length: count }, (_, i) => {
+      const suggestedWeight = mode === 'top' && i > 0 ? round(e.weight + e.step) : e.weight;
+      return `<div class="log-set-row">
+        <strong class="log-set-number">Set ${i + 1}</strong>
+        <label class="small">Weight<input class="form-control form-control-sm js-set-weight" type="number" min="0" step="any" value="${suggestedWeight}" aria-label="Set ${i + 1} weight"></label>
+        <label class="small">Reps<input class="form-control form-control-sm js-set-reps" type="number" min="0" step="1" value="10" aria-label="Set ${i + 1} reps"></label>
+        <label class="small">Effort<select class="form-select form-select-sm js-set-effort" aria-label="Set ${i + 1} effort">
+          <option value="2">Easy</option><option value="1" selected>Hard</option><option value="0">Failure</option>
+        </select></label>
+      </div>`;
+    }).join('');
+    $('#logFeel').value = 'clean';
+  }
+
   $('#saveLog').addEventListener('click', () => {
-    if ($('#logFeel').value === 'clean') {
-      ctx.sessions = Math.min(ctx.sessions + 1, GOAL);
+    if (!ctx) return;
+    const sets = [...$('#logSets').querySelectorAll('.log-set-row')].map((row) => ({
+      weight: Math.max(0, parseFloat(row.querySelector('.js-set-weight').value) || 0),
+      reps: Math.max(0, parseInt(row.querySelector('.js-set-reps').value, 10) || 0),
+      effort: Number(row.querySelector('.js-set-effort').value)
+    })).filter((set) => set.weight > 0 && set.reps > 0);
+    if (!sets.length) { toast('Enter at least one completed set.'); return; }
+
+    // Pips are universal across progression styles and use the first working set
+    // at the current working weight: 8 reps = 1, 10 = 2, 12+ = 3.
+    const firstSet = sets[0];
+    if (firstSet.weight === Number(ctx.weight)) {
+      ctx.bestFirstSetReps = Math.max(Number(ctx.bestFirstSetReps) || 0, firstSet.reps);
+    }
+
+    const date = today();
+    const volume = sets.reduce((sum, set) => sum + set.weight * set.reps, 0);
+    const bestSet = sets.reduce((best, set) => {
+      const e1rm = set.weight * (1 + set.reps / 30);
+      return !best || e1rm > best.e1rm ? { ...set, e1rm } : best;
+    }, null);
+    const prs = ctx.prs || { weight: 0, reps: 0, estimated1RM: 0, volume: 0 };
+    const newPrs = [];
+    const heaviestSet = sets.reduce((best, set) => !best || set.weight > best.weight ? set : best, null);
+    if (heaviestSet && heaviestSet.weight > (prs.weight || 0)) {
+      prs.weight = heaviestSet.weight;
+      prs.reps = heaviestSet.reps;
+      newPrs.push('weight');
+    } else if (heaviestSet && heaviestSet.weight === (prs.weight || 0) && heaviestSet.reps > (prs.reps || 0)) {
+      prs.reps = heaviestSet.reps;
+      newPrs.push('rep');
+    }
+    if (bestSet && bestSet.e1rm > (prs.estimated1RM || 0)) { prs.estimated1RM = round(bestSet.e1rm); newPrs.push('estimated strength'); }
+    if (volume > (prs.volume || 0)) { prs.volume = round(volume); newPrs.push('volume'); }
+    ctx.prs = prs;
+    ctx.logs = ctx.logs || [];
+    ctx.logs.push({ date, sets, volume: round(volume) });
+    if (ctx.logs.length > 100) ctx.logs.shift();
+
+    const clean = $('#logFeel').value === 'clean';
+    if (clean) {
+      if ((ctx.mode || 'standard') === 'standard') ctx.sessions = Math.min((ctx.sessions || 0) + 1, GOAL);
+      else ctx.sessions = (ctx.sessions || 0) + 1;
       state.xp += 1;
       state.stats.logs += 1;
-      toast(isReady(ctx) ? `⭐ ${ctx.name} is ready to level up!` : '+1 XP · clean session logged');
-    } else {
-      toast('Logged as tough. Same weight next time.');
     }
-    const t = today(), s = state.streak;      // streak: consecutive days with any logged session
+    const t = today(), s = state.streak;
     if (s.last !== t) {
       s.count = s.last === new Date(Date.now() - 864e5).toLocaleDateString('en-CA') ? s.count + 1 : 1;
       s.last = t;
     }
     save(); render(); checkAch(); petReact('bounce');
+    toast(newPrs.length ? `🏆 New ${[...new Set(newPrs)].join(', ')} PR!` : clean ? '+1 XP · workout saved' : 'Workout saved · keep building');
   });
 
   $('#confirmUpgrade').addEventListener('click', () => {
     ctx.weight = round(ctx.weight + ctx.step);
     ctx.tier += 1;
     ctx.sessions = 0;
+    ctx.bestFirstSetReps = 0;
     ctx.hist.push({ d: today(), w: ctx.weight });
     state.stats.ups += 1;
     state.xp += 5;
@@ -475,7 +566,7 @@ Human Role: I chose the 3-session rule, reviewed and tested the behavior, and ed
     if (btn.classList.contains('js-edit')) openExercise(ctx);
     if (btn.classList.contains('js-log')) {
       $('#logName').textContent = ctx.name;
-      $('#logFeel').value = 'clean';
+      renderLogSets(ctx);
       modal('#logModal').show();
     }
     if (btn.classList.contains('js-upgrade')) {

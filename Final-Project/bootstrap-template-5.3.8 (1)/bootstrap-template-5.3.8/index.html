@@ -9,9 +9,9 @@
 
     <!--
     AI Use Disclosure:
-    Tool(s): Gemini, Claude
+    Tool(s): Gemini, Claude, ChatGPT
     Purpose: Gemini helped brainstorm the gamified progressive overload concept and the first draft of the layout. Claude helped refine the CSS (contrast, focus states, level-up styling) and write script.js (saving data, adding and editing exercises, level-up logic).
-    Human Role: I defined the audience and constraints, chose the splits and the 3-session progression rule, edited the copy and code, and tested responsiveness and W3C validation myself.
+    Human Role: I defined the audience and constraints, chose the splits and progression approach, reviewed the implementation, and tested responsiveness and validation.
     -->
 
     <!-- Bootstrap v5.3.8 -->
@@ -46,7 +46,7 @@
         <div class="row align-items-center g-3">
           <div class="col-lg-8">
             <h1 id="dashboard-heading" class="h2 fw-bold mb-1">Know exactly when to add weight</h1>
-            <p class="text-secondary-custom mb-0">Hit your reps cleanly for 3 sessions at one weight and RepQuest unlocks the next step up. Add any exercise or machine you use.</p>
+            <p class="text-secondary-custom mb-0">Track every working set, celebrate new personal records, and choose the progression style that fits how you train.</p>
             <p class="ready-note" id="readyNote"></p>
           </div>
           <div class="col-lg-4 text-lg-end">
@@ -88,13 +88,13 @@
           <div class="col-md-4">
             <div class="p-3 rounded-3 info-box h-100">
               <h3 class="h6 fw-bold text-accent">2. Fill your pips</h3>
-              <p class="small text-secondary-custom mb-0">Hit every set cleanly to earn a pip. Three pips prove you are ready for more weight.</p>
+              <p class="small text-secondary-custom mb-0">Log your first working set. Earn 1 pip at 8 reps, 2 at 10, and 3 at 12+ to unlock your next weight.</p>
             </div>
           </div>
           <div class="col-md-4">
             <div class="p-3 rounded-3 info-box h-100">
               <h3 class="h6 fw-bold text-gold">3. Claim the upgrade</h3>
-              <p class="small text-secondary-custom mb-0">A gold card means it is time. Claim it and your next working weight is set.</p>
+              <p class="small text-secondary-custom mb-0">Watch your strength history grow and use your performance to guide your next progression.</p>
             </div>
           </div>
         </div>
@@ -138,11 +138,15 @@
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
-            <label for="logFeel" class="form-label small fw-semibold">How did the weight feel?</label>
-            <select class="form-select" id="logFeel">
-              <option value="clean">Clean and controlled (+1 pip)</option>
-              <option value="tough">Tough (no pip, try again next time)</option>
-            </select>
+            <p class="small text-secondary-custom mb-3">Record each working set. Adjust the suggested weights and reps to match what you actually did.</p>
+            <div id="logSets" class="d-grid gap-2"></div>
+            <div class="mt-3">
+              <label for="logFeel" class="form-label small fw-semibold">How did the overall session feel?</label>
+              <select class="form-select" id="logFeel">
+                <option value="clean">Good quality session</option>
+                <option value="tough">Tough / below target</option>
+              </select>
+            </div>
           </div>
           <div class="modal-footer border-secondary">
             <button type="button" class="btn btn-outline-light btn-sm" data-bs-dismiss="modal">Cancel</button>
@@ -229,9 +233,37 @@
                   </select>
                 </div>
               </div>
+              <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                  <label for="exMode" class="form-label small fw-semibold">Progression style</label>
+                  <select class="form-select" id="exMode">
+                    <option value="standard">Rep-based</option>
+                    <option value="top">Top set + back-off sets</option>
+                    <option value="custom">Custom set progression</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label for="exSetCount" class="form-label small fw-semibold">Working sets to log</label>
+                  <input type="number" class="form-control" id="exSetCount" min="1" max="10" value="3" required>
+                </div>
+              </div>
               <div class="mb-3">
-                <label for="exGoal" class="form-label small fw-semibold">Quest goal</label>
+                <label for="exGoal" class="form-label small fw-semibold">Quest goal / rep target</label>
                 <input type="text" class="form-control" id="exGoal" maxlength="70" value="3 sets of 10 reps with clean form" required>
+              </div>
+              <div class="border rounded-3 p-3 mb-3">
+                <h3 class="h6 fw-bold mb-2">Starting personal record (optional)</h3>
+                <p class="small text-secondary-custom">Enter a previous best so RepQuest can recognize future records.</p>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label for="exPrWeight" class="form-label small">PR weight</label>
+                    <input type="number" class="form-control" id="exPrWeight" min="0" step="any" placeholder="e.g. 25">
+                  </div>
+                  <div class="col-6">
+                    <label for="exPrReps" class="form-label small">Reps at that weight</label>
+                    <input type="number" class="form-control" id="exPrReps" min="0" step="1" placeholder="e.g. 10">
+                  </div>
+                </div>
               </div>
               <div class="mb-1">
                 <label for="exDay" class="form-label small fw-semibold">Workout day</label>
