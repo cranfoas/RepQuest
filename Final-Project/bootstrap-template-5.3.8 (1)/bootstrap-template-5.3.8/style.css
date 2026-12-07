@@ -1,1 +1,297 @@
 /* ADD YOUR CUSTOM CSS TO THIS FILE BELOW */
+/* RepQuest custom theme. Bootstrap 5.3.8 provides the base; this file layers the game look on top. */
+
+/* ---------- 1. Theme variables ---------- */
+:root {
+  --rq-bg-dark: #111317;
+  --rq-bg-card: #1a1e24;
+  --rq-bg-nav: #16191f;
+  --rq-border: #2d333d;
+  --rq-accent: #10b981;        /* Emerald: progress and XP */
+  --rq-accent-hover: #059669;
+  --rq-gold: #fbbf24;          /* Level-up gold */
+  --rq-gold-hover: #f59e0b;
+  --rq-text-muted: #9ca3af;    /* original muted gray (about 6.6:1 on the card color, passes AA) */
+  --rq-ink: #0b0d10;           /* dark text used on bright buttons */
+}
+
+/* ---------- 2. Base and helpers ---------- */
+body.bg-dark-custom {
+  background-color: var(--rq-bg-dark);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.bg-nav-custom { background-color: var(--rq-bg-nav); }
+.text-secondary-custom { color: var(--rq-text-muted); }
+.text-accent { color: var(--rq-accent); }
+.text-gold { color: var(--rq-gold); }
+/* !important is intentional: it must beat Bootstrap's own utility classes */
+.bg-accent { background-color: var(--rq-accent) !important; }
+.bg-gold { background-color: var(--rq-gold) !important; }
+
+/* ---------- 3. Navbar ---------- */
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background-color: var(--rq-accent);
+  color: var(--rq-ink);
+  font-weight: 800;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+.streak-badge {
+  background-color: rgba(251, 191, 36, 0.15);
+  color: var(--rq-gold);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+.level-badge {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: var(--rq-accent);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+/* ---------- 4. Hero ---------- */
+.ready-note {
+  display: inline-block;
+  margin: 0.75rem 0 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 50px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background-color: rgba(251, 191, 36, 0.12);
+  color: var(--rq-gold);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+}
+.ready-note:empty { display: none; }
+.xp-summary-box,
+.info-box {
+  background-color: var(--rq-bg-card);
+  border: 1px solid var(--rq-border);
+}
+
+/* ---------- 5. Split tabs ---------- */
+.nav-pills .nav-link {
+  background-color: var(--rq-bg-card);
+  color: #e5e7eb;
+  border: 1px solid var(--rq-border);
+  border-radius: 50px;
+  white-space: nowrap;
+  min-height: 44px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.nav-pills .nav-link:hover { border-color: var(--rq-accent); color: #fff; }
+.nav-pills .nav-link.active {
+  background-color: var(--rq-accent);
+  color: var(--rq-ink);
+  border-color: var(--rq-accent);
+}
+
+/* ---------- 6. Quest cards ---------- */
+.quest-card {
+  background-color: var(--rq-bg-card);
+  border: 1px solid var(--rq-border);
+  border-radius: 16px;
+  color: #f9fafb;
+  transition: border-color 0.2s ease;
+}
+/* Hover lift only on devices that really hover, and only if motion is OK */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .quest-card { transition: transform 0.2s ease, border-color 0.2s ease; }
+  .quest-card:hover { transform: translateY(-3px); }
+}
+.quest-card:hover { border-color: #4b5563; }
+
+/* Level-up ready: the one card state that should feel special */
+.quest-card-ready,
+.quest-card-ready:hover {
+  border: 2px solid var(--rq-gold);
+  background-image: linear-gradient(180deg, rgba(251, 191, 36, 0.09), transparent 45%);
+  box-shadow: 0 0 20px rgba(251, 191, 36, 0.14);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quest-card-ready { animation: ready-pulse 2.4s ease-in-out infinite; }
+}
+@keyframes ready-pulse {
+  0%, 100% { box-shadow: 0 0 14px rgba(251, 191, 36, 0.12); }
+  50% { box-shadow: 0 0 28px rgba(251, 191, 36, 0.34); }
+}
+
+.tier-badge {
+  background-color: #262b33;
+  color: #d1d5db;
+  border: 1px solid #3b424d;
+}
+.weight-display { font-size: 1.05rem; }
+.weight-display strong { font-size: 1.4rem; }
+
+/* Session pips: filled circle = session done */
+.pips { display: flex; gap: 0.4rem; align-items: center; }
+.pip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #4b5563;
+}
+.pip.filled { background-color: var(--rq-accent); border-color: var(--rq-accent); }
+.quest-card-ready .pip.filled { background-color: var(--rq-gold); border-color: var(--rq-gold); }
+
+/* ---------- 7. Buttons ---------- */
+.btn-accent,
+.btn-gold {
+  color: var(--rq-ink);
+  border: none;
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  min-height: 48px;          /* comfortable thumb target */
+}
+.btn-accent { background-color: var(--rq-accent); }
+.btn-accent:hover { background-color: var(--rq-accent-hover); color: var(--rq-ink); }
+.btn-gold { background-color: var(--rq-gold); }
+.btn-gold:hover { background-color: var(--rq-gold-hover); color: var(--rq-ink); }
+.btn-outline-accent {
+  color: var(--rq-accent);
+  border: 1px solid var(--rq-accent);
+  border-radius: 8px;
+}
+.btn-outline-accent:hover { background-color: var(--rq-accent); color: var(--rq-ink); }
+
+/* ---------- 8. Keyboard focus ---------- */
+.btn:focus-visible,
+.nav-link:focus-visible,
+.navbar-brand:focus-visible,
+.form-select:focus-visible,
+.form-control:focus-visible {
+  outline: 3px solid var(--rq-gold);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ---------- 9. Small screens ---------- */
+@media (max-width: 575.98px) {
+  .quest-card .card-body { padding: 1rem; }
+  .weight-display strong { font-size: 1.25rem; }
+}
+
+/* ---------- 10. Edit buttons, empty state, toast, confetti ---------- */
+.edit-btn {
+  color: var(--rq-text-muted);
+  border: 1px solid var(--rq-border);
+  border-radius: 8px;
+  min-height: 36px;
+  padding: 0.25rem 0.7rem;
+  background: transparent;
+}
+.edit-btn:hover { color: #fff; border-color: #4b5563; }
+
+.empty-state { background-color: var(--rq-bg-card); border: 1px dashed #4b5563; }
+
+.toast-msg {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translate(-50%, 20px);
+  z-index: 2100;
+  max-width: 90vw;
+  padding: 0.7rem 1.2rem;
+  border-radius: 50px;
+  background-color: #262b33;
+  border: 1px solid var(--rq-accent);
+  color: #f9fafb;
+  font-weight: 600;
+  font-size: 0.95rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.toast-msg.show { opacity: 1; transform: translate(-50%, 0); }
+
+.confetti {
+  position: fixed;
+  top: -14px;
+  width: 9px;
+  height: 14px;
+  z-index: 2200;
+  pointer-events: none;
+  animation: confetti-fall 1.7s ease-in forwards;
+}
+@keyframes confetti-fall {
+  to { transform: translate(var(--drift), 105vh) rotate(540deg); }
+}
+
+/* ---------- 11. Pet ---------- */
+.pet-card { background-color: var(--rq-bg-card); border: 1px solid var(--rq-border); }
+.pet-art { width: 88px; height: 88px; flex-shrink: 0; }
+.pet-art svg { width: 100%; height: 100%; display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .pet-art { animation: pet-breathe 3.2s ease-in-out infinite; }
+  .pet-art.bounce { animation: pet-bounce 0.7s ease-out; }
+  .pet-art.dance { animation: pet-dance 1.2s ease-in-out; }
+}
+@keyframes pet-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes pet-bounce { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-18px); } 65% { transform: translateY(0); } 80% { transform: translateY(-6px); } }
+@keyframes pet-dance { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-12deg) translateY(-10px); } 40% { transform: rotate(12deg) translateY(-10px); } 60% { transform: rotate(-12deg) translateY(-10px); } 80% { transform: rotate(12deg) translateY(-6px); } }
+
+/* ---------- 12. Progress graph on cards ---------- */
+.graph { margin: 0; }
+.graph svg { width: 100%; height: auto; display: block; }
+.graph-line { fill: none; stroke: var(--rq-accent); stroke-width: 2.5; stroke-linejoin: round; }
+.graph-area { fill: rgba(16, 185, 129, 0.14); stroke: none; }
+.graph-dot { fill: var(--rq-accent); }
+.quest-card-ready .graph-line { stroke: var(--rq-gold); }
+.quest-card-ready .graph-area { fill: rgba(251, 191, 36, 0.14); }
+.quest-card-ready .graph-dot { fill: var(--rq-gold); }
+
+/* ---------- 13. Sticker book ---------- */
+.sticker-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.85rem; }
+@media (min-width: 576px) { .sticker-grid { grid-template-columns: repeat(3, 1fr); } }
+.sticker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  text-align: center;
+  padding: 0.9rem 0.6rem;
+  border-radius: 14px;
+}
+.sticker:nth-child(odd) { transform: rotate(-2deg); }
+.sticker:nth-child(even) { transform: rotate(1.5deg); }
+.sticker-icon { font-size: 2.2rem; line-height: 1.1; }
+.sticker.earned { background-color: rgba(251, 191, 36, 0.1); border: 2px solid var(--rq-gold); }
+.sticker.locked { background-color: transparent; border: 2px dashed #4b5563; opacity: 0.75; }
+.sticker.locked .sticker-icon { filter: grayscale(1); }
+
+/* ---------- 14. Day tabs with a level-up waiting inside ---------- */
+.nav-pills .nav-link.has-ready {
+  border: 2px solid var(--rq-gold);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
+}
+.nav-pills .nav-link.has-ready.active {
+  box-shadow: 0 0 0 2px var(--rq-bg-dark), 0 0 0 4px var(--rq-gold); /* gold ring around the green active tab */
+}
+
+/* ---------- 15. Common exercise picker ---------- */
+.pick-group {
+  margin: 1rem 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--rq-accent);
+}
+.pick-group:first-child { margin-top: 0; }
+.pick-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pick-item {
+  min-height: 44px;
+  padding: 0.4rem 0.95rem;
+  border-radius: 50px;
+  border: 1px solid var(--rq-border);
+  background-color: var(--rq-bg-card);
+  color: #e5e7eb;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.pick-item:hover { border-color: var(--rq-accent); color: #fff; }
+.pick-item:focus-visible { outline: 3px solid var(--rq-gold); outline-offset: 2px; }
