@@ -264,11 +264,11 @@ body.bg-dark-custom {
 
 /* ---------- 14. Day tabs with a level-up waiting inside ---------- */
 .nav-pills .nav-link.has-ready {
-  border: 2px solid var(--rq-gold);
+  border: 3px solid var(--rq-gold);
   box-shadow: 0 0 10px rgba(251, 191, 36, 0.25);
 }
 .nav-pills .nav-link.has-ready.active {
-  box-shadow: 0 0 0 2px var(--rq-bg-dark), 0 0 0 4px var(--rq-gold); /* gold ring around the green active tab */
+  box-shadow: 0 0 0 2px var(--rq-bg-dark); /* gold ring around the green active tab */
 }
 
 /* ---------- 15. Common exercise picker ---------- */
